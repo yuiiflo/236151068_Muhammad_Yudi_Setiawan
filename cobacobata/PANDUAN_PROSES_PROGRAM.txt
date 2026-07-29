@@ -1,0 +1,53 @@
+PANDUAN PROSES PROGRAM ANALISIS POLA PRESENSI
+
+Versi ini merapikan alur setelah encoding, khususnya agregasi, pembentukan fitur klasterisasi, EDA, normalisasi, penentuan K, clustering final, dan perbandingan otomatis-manual.
+
+ALUR PROGRAM
+1. Data Acquisition
+   Membaca file Excel presensi dan mengubahnya menjadi data harian mentah.
+
+2. Data Cleaning
+   Membersihkan baris non-karyawan, data tanpa identitas valid, data tidak relevan, dan duplikasi harian.
+
+3. Encoding, Agregasi, dan Pembentukan Fitur Klasterisasi
+   Encoding mengubah kode presensi menjadi kategori/nilai numerik.
+   Agregasi merangkum data harian menjadi fitur bulanan dan fitur global per karyawan.
+   Pembentukan fitur klasterisasi mengubah hasil agregasi menjadi dua atribut utama, yaitu Skor_Atensi_Khusus dan Skor_Risiko_Presensi. Tahap ini ditempatkan setelah agregasi agar fitur yang muncul pada normalisasi dapat ditelusuri asalnya.
+   Catatan: Total_Absent bukan alpa murni. Total_Absent berarti hari kerja efektif dengan nilai encoding < 0,90.
+
+4. EDA
+   EDA berisi statistik deskriptif data presensi: minimum, maksimum, mean, median, variance, dan standard deviation.
+
+5. Normalisasi
+   Normalisasi menggunakan Min-Max Normalization pada atribut klasterisasi yang sudah dibentuk pada tahap sebelumnya.
+   Data yang dinormalisasi bukan seluruh kolom agregasi, melainkan dua atribut final K-Means:
+   - Skor_Atensi_Khusus
+   - Skor_Risiko_Presensi
+
+   Setelah normalisasi, atribut yang masuk K-Means adalah:
+   - Skor_Atensi_Khusus
+   - Skor_Risiko_Presensi_Normalized
+
+6. Elbow dan Silhouette
+   Elbow/WCSS dihitung pada K=1 sampai K=8 untuk mencari titik siku.
+   Silhouette hanya dihitung pada kandidat K minimal 2 karena K=1 tidak memiliki cluster pembanding.
+   Jika Elbow berada pada K=2, kandidat silhouette yang diuji adalah K=2, K=3, dan K=4.
+
+7. Clustering Final dan Evaluasi
+   Clustering final dijalankan setelah K final dipilih.
+   K-Means memakai Euclidean Distance dan centroid.
+   Scatter plot memakai atribut yang sama dengan input K-Means. Titik data tidak digeser; hanya label nomor titik yang diberi offset agar tidak bertumpuk.
+
+8. Perbandingan Otomatis dan Manual
+   Tahap ini mengecek ulang hasil cluster dengan menghitung jarak Euclidean data terhadap centroid akhir.
+   Jika cluster manual sama dengan cluster otomatis, maka perhitungan program dapat dipertanggungjawabkan.
+
+CATATAN ENCODING
+Kode DS dan DH dipetakan sebagai hadir/aktivitas kerja sesuai makna kode presensi pada data perusahaan. DS menunjukkan hadir on site, sedangkan DH menunjukkan hadir di Head Office. Keduanya diberi nilai encoding 1,00 dan dihitung sebagai hari kerja efektif.
+
+Catatan istilah hadir/aktivitas kerja:
+Total_Hadir dan Hadir_Aktivitas_Pct menunjukkan jumlah/persentase hari dengan aktivitas kerja yang tercatat. Istilah ini tidak disebut hadir penuh karena kode pulang awal tetap menunjukkan karyawan hadir, tetapi jam kerjanya kurang dari ketentuan.
+
+
+Catatan pembentukan fitur:
+Sebelum normalisasi Min-Max, Skor Atensi Khusus ditransformasikan dengan pangkat 0,75 dan Skor Risiko Presensi ditransformasikan dengan pangkat 0,70. Angka ini bukan rumus baku K-Means, tetapi parameter penyesuaian pada data. Pangkat di bawah 1 dipakai supaya nilai yang sangat tinggi tidak terlalu mendominasi jarak K-Means. Urutan skor tetap sama: data yang risikonya lebih tinggi tetap lebih tinggi, hanya jaraknya dibuat lebih proporsional. Skor risiko memakai 0,70 karena rumusnya berbobot dan rentangnya lebih lebar, sedangkan skor atensi memakai 0,75 karena sudah diringkas dengan metode maksimum.
